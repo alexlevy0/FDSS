@@ -31,4 +31,12 @@ Pushing to `master` deploys `dist/` to GitHub Pages through
 - `src/audio.js` — streamed `<audio>` + Web Audio analyser
 - `src/title-card.js` — particle title screen
 - `src/render-*.js` — grid, directional blur and bloom passes (regl)
+- `src/listen-together.js`, `src/listen-panel.js`, `src/sync-core.js` —
+  "Ensemble" (E key): who is on the site right now, and listening in sync
+  with them, browser to browser over WebRTC (trystero, signaling through
+  public Nostr relays: no server of ours). `sync-core.js` is the pure part
+  (message validation, clock offsets, last-writer-wins, drift correction).
+  Visitors join the room on page load: the others see their pseudo and
+  what they play, and WebRTC shows their IP address to the other visitors
+  and to the public relays. Unticking "Visible" in the panel leaves the room
 - `public/` — audio mixes and fonts, copied as is

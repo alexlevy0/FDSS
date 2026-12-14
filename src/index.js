@@ -247,7 +247,32 @@ fontsReady.then(() => {
     live,
     production: playlist
   })
-  const productionPanel = createProductionPanel(playlist, audioControls)
+  // the production panel (top left, 25rem) and the Ensemble one (top
+  // right, 23rem) overlap below ~51rem: one at a time there
+  const panelsCollide = () => !!window.matchMedia && window.matchMedia('(max-width: 51rem)').matches
+  let listenPanel = null
+  const productionPanel = createProductionPanel(playlist, audioControls, {
+    onOpen: () => { if (listenPanel && panelsCollide()) listenPanel.setOpen(false) }
+  })
+  // "Ensemble" (E): who is on the site, and listening in sync with them,
+  // peer to peer. Loaded apart (the first frame does not need it) and
+  // self-contained: if it or WebRTC is unavailable, the button stays hidden
+  // or the panel says so, and nothing else changes.
+  Promise.all([import('./listen-together'), import('./listen-panel')]).then(([lt, lp]) => {
+    const together = lt.default({
+      audio,
+      tracks,
+      controls: audioControls,
+      live,
+      playlist,
+      // joining a group: the group decides when the music plays, a later
+      // click on the scene no longer starts it
+      onJoin: () => { if (cancelPlayWhenAllowed) cancelPlayWhenAllowed() }
+    })
+    listenPanel = lp.default(together, audioControls, {
+      onOpen: () => { if (panelsCollide()) productionPanel.setOpen(false) }
+    })
+  }).catch((err) => console.warn('ensemble unavailable', err))
   // back from production: the palette of the mix the player is on
   playlist.subscribe((type, on) => {
     if (type === 'mode' && !on) palette.setTrack(audioControls.getCurrentTrack())
@@ -325,6 +350,9 @@ const startLive = (() => {
   try { return new URLSearchParams(window.location.search).get('live') } catch (e) { return null }
 })()
 
+// stops waiting for that first interaction (set while waiting)
+let cancelPlayWhenAllowed = null
+
 function playWhenAllowed () {
   // a live input counts as playing (the element is paused on purpose)
   const isRunning = () =>
@@ -336,6 +364,7 @@ function playWhenAllowed () {
     let pending = false
     let unsubscribe = null
     const remove = () => {
+      cancelPlayWhenAllowed = null
       if (unsubscribe) { unsubscribe(); unsubscribe = null }
       events.forEach((e) => window.removeEventListener(e, unlock, true))
       audio.element.removeEventListener('play', onPlay)
@@ -346,8 +375,9 @@ function playWhenAllowed () {
       if (e.type === 'pointerdown' && e.pointerType !== 'mouse') return
       // the player's own controls (play button, track list, Space) start
       // the sound themselves; unlocking here too would make them toggle it
-      // straight back off
-      if (e.target && e.target.closest && e.target.closest('.controls-container')) return
+      // straight back off. Same for the Ensemble panel: joining a group
+      // plays or pauses as the group does.
+      if (e.target && e.target.closest && e.target.closest('.controls-container, .sync-panel')) return
       if (e.type === 'keydown' && (e.code === 'Space' || e.key === 'Escape')) return
       // L starts the live mic itself (and resumes the context): starting
       // the file here too would blip it before the mic takes over
@@ -372,6 +402,7 @@ function playWhenAllowed () {
       if (isRunning()) remove()
     }
     events.forEach((e) => window.addEventListener(e, unlock, true))
+    cancelPlayWhenAllowed = remove
     // entering production (P, PROD, a drop) counts as taking control too
     unsubscribe = playlist.subscribe((type, on) => { if (type === 'mode' && on) remove() })
     audio.element.addEventListener('play', onPlay)

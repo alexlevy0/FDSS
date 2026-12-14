@@ -18,7 +18,8 @@
     "lil-gui": "^0.20.0",
     "regl": "^2.1.1",
     "shuffle-array": "^1.0.1",
-    "spring-animator": "^1.0.3"
+    "spring-animator": "^1.0.3",
+    "trystero": "0.27.0"
   },
   "devDependencies": {
     "vite": "^6.3.5"

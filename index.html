@@ -396,6 +396,7 @@
     }
 
     .prod-toggle,
+    .sync-toggle,
     .live-toggle,
     .live-menu button {
       min-height: var(--tap);
@@ -414,6 +415,8 @@
 
     .prod-toggle:hover,
     .prod-toggle[aria-expanded="true"],
+    .sync-toggle:hover,
+    .sync-toggle[aria-expanded="true"],
     .live-toggle:hover,
     .live-toggle[aria-expanded="true"],
     .live-menu button:hover {
@@ -425,11 +428,14 @@
       color: var(--live-red);
     }
 
-    .prod-toggle[hidden] {
+    .prod-toggle[hidden],
+    .sync-toggle[hidden],
+    .sync-count[hidden] {
       display: none;
     }
 
-    .prod-toggle[aria-pressed="true"] {
+    .prod-toggle[aria-pressed="true"],
+    .sync-toggle[aria-pressed="true"] {
       color: var(--ink);
       box-shadow: inset 0 0 0 1px var(--ink-faint);
     }
@@ -579,7 +585,8 @@
 
     /* ---------- production mode (P) ---------- */
 
-    .prod-panel {
+    .prod-panel,
+    .sync-panel {
       position: fixed;
       top: max(0.75rem, env(safe-area-inset-top));
       left: max(0.75rem, env(safe-area-inset-left));
@@ -600,24 +607,29 @@
       letter-spacing: 0.02em;
     }
 
-    .prod-panel[hidden] {
+    .prod-panel[hidden],
+    .sync-panel[hidden] {
       display: none;
     }
 
     /* focused by P so Tab goes into it; no ring around the whole panel */
-    .prod-panel:focus {
+    .prod-panel:focus,
+    .sync-panel:focus {
       outline: none;
     }
 
     .prod-panel button,
     .prod-panel select,
-    .prod-panel input {
+    .prod-panel input,
+    .sync-panel button,
+    .sync-panel input {
       font: inherit;
       color: inherit;
       -webkit-tap-highlight-color: transparent;
     }
 
-    .prod-panel :focus-visible {
+    .prod-panel :focus-visible,
+    .sync-panel :focus-visible {
       outline: 1px solid var(--ink-dim);
       outline-offset: 2px;
     }
@@ -1076,6 +1088,302 @@
       }
     }
 
+
+    /* ---------- ensemble (E): who is here, listening in sync ---------- */
+
+    .sync-toggle.is-off {
+      opacity: 0.55;
+    }
+
+    .sync-count {
+      display: inline-block;
+      min-width: 1.5em;
+      margin-left: 0.45em;
+      padding: 0 0.35em;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      color: var(--ink);
+      font-size: 0.95em;
+      letter-spacing: 0;
+      line-height: 1.5;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* top right (the production panel is top left); above the tweak panel */
+    .sync-panel {
+      left: auto;
+      right: max(0.75rem, env(safe-area-inset-right));
+      z-index: 12;
+      width: min(23rem, calc(100vw - 1.5rem));
+    }
+
+    .sync-status {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--ink-dim);
+      font-size: 0.9em;
+    }
+
+    .sync-panel[data-status="unreachable"] .sync-status,
+    .sync-panel[data-status="offline"] .sync-status,
+    .sync-panel[data-status="failed"] .sync-status,
+    .sync-panel[data-status="full"] .sync-status {
+      color: #ffb020;
+    }
+
+    .sync-self {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.5rem;
+    }
+
+    .sync-name-label {
+      flex: 1 1 12rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      min-width: 0;
+    }
+
+    .sync-name {
+      flex: 1;
+      min-width: 0;
+      min-height: 2.25rem;
+      padding: 0 0.6em;
+      border: 0;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .sync-visible {
+      flex: none;
+    }
+
+    .sync-group {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+      padding: 0.35rem 0.35rem 0.35rem 0.7rem;
+      border-radius: 10px;
+      box-shadow: inset 0 0 0 1px var(--ink-faint);
+    }
+
+    .sync-group[hidden] {
+      display: none;
+    }
+
+    .sync-group-text {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .sync-list {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      margin: 0 -0.25rem;
+      padding: 0 0.25rem;
+      list-style: none;
+    }
+
+    .sync-list[hidden],
+    .sync-empty[hidden],
+    .sync-badge[hidden],
+    .sync-join[hidden] {
+      display: none;
+    }
+
+    .sync-peer {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      min-height: 2.75rem;
+      padding: 0.2rem 0.25rem;
+      border-radius: 8px;
+    }
+
+    .sync-peer + .sync-peer {
+      border-top: 1px solid rgba(236, 236, 236, 0.07);
+    }
+
+    .sync-peer.is-member {
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .sync-peer.is-stale {
+      opacity: 0.5;
+    }
+
+    .sync-dot {
+      flex: none;
+      width: 0.5em;
+      height: 0.5em;
+      border-radius: 50%;
+      background: var(--ink-faint);
+    }
+
+    .sync-peer.is-playing .sync-dot {
+      background: #4ade80;
+    }
+
+    .sync-who {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sync-peer-line {
+      display: flex;
+      align-items: baseline;
+      gap: 0.4em;
+      min-width: 0;
+    }
+
+    .sync-peer-name,
+    .sync-detail {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .sync-peer-name {
+      min-width: 0;
+    }
+
+    /* "#a3f9": tells two people with the same pseudo apart */
+    .sync-tag {
+      flex: none;
+      color: var(--ink-dim);
+      font-size: 0.78em;
+      letter-spacing: 0.04em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sync-tag:empty {
+      display: none;
+    }
+
+    .sync-peer.is-same-name .sync-tag {
+      color: var(--ink);
+    }
+
+    .sync-detail {
+      color: var(--ink-dim);
+      font-size: 0.85em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sync-badge {
+      flex: none;
+      color: var(--ink-dim);
+      font-size: 0.78em;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .sync-join {
+      flex: none;
+    }
+
+    /* not disabled (a tap says why), only dimmed */
+    .sync-join[aria-disabled="true"] {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    .sync-join[aria-disabled="true"]:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .sync-hint {
+      margin: 0.6rem 0 0;
+      padding-top: 0.6rem;
+      border-top: 1px solid var(--ink-faint);
+      font-size: 0.82em;
+    }
+
+    .sync-hint + .sync-hint {
+      margin-top: 0.35rem;
+      padding-top: 0;
+      border-top: 0;
+    }
+
+    /* iOS zooms into a text field under 16px when it gets focus */
+    @media (pointer: coarse) {
+      .sync-name {
+        font-size: max(16px, 1em);
+      }
+    }
+
+    @media (max-width: 40rem) {
+      .sync-panel {
+        left: max(0.75rem, env(safe-area-inset-left));
+        width: auto;
+        max-height: calc(100% - 1.5rem - 12rem);
+      }
+
+      .sync-peer {
+        min-height: var(--tap);
+      }
+
+      .sync-join {
+        min-height: 2.5rem;
+      }
+    }
+
+    /* live on phones: the device picker makes the modes too wide to share
+       the mixes' line (they would run over the pills): their own row */
+    @media (max-width: 40rem) {
+      .is-live .player {
+        grid-template-areas:
+          "seek seek seek seek"
+          "play meta time link"
+          "tracks tracks tracks tracks"
+          "modes modes modes modes";
+      }
+
+      .is-live .modes {
+        grid-area: modes;
+      }
+
+      .controls-container.is-live ~ .prod-panel,
+      .controls-container.is-live ~ .sync-panel {
+        max-height: calc(100% - 1.5rem - 15rem);
+      }
+    }
+
+    /* narrow phones: the mixes and the three mode buttons no longer fit on
+       one line; the modes get their own row, the panels stop above it */
+    @media (max-width: 27.5rem) {
+      .player {
+        grid-template-areas:
+          "seek seek seek seek"
+          "play meta time link"
+          "tracks tracks tracks tracks"
+          "modes modes modes modes";
+      }
+
+      .modes {
+        grid-area: modes;
+      }
+
+      .prod-panel,
+      .sync-panel {
+        max-height: calc(100% - 1.5rem - 15rem);
+      }
+    }
+
     /* ---------- tweak panel (hidden; toggled with G) ---------- */
 
     .lil-gui.root,
@@ -1161,6 +1469,8 @@
       </div>
       <ol class="track-selector" aria-label="Mixes"></ol>
       <div class="modes">
+      <button type="button" class="sync-toggle" aria-expanded="false" aria-pressed="false"
+        aria-label="Écouter ensemble (E)" title="Écouter ensemble (E)" hidden>ensemble<span class="sync-count" aria-hidden="true" hidden></span></button>
       <button type="button" class="prod-toggle" aria-pressed="false" aria-expanded="false"
         aria-label="Mode production (P)" title="Mode production (P)" hidden>prod</button>
       <div class="live" hidden>

@@ -66,7 +66,7 @@ function button (className, text, label) {
   return b
 }
 
-export default function createProductionPanel (playlist, controls) {
+export default function createProductionPanel (playlist, controls, opts = {}) {
   // ---- markup ----
 
   const panel = el('aside', 'prod-panel')
@@ -163,6 +163,8 @@ export default function createProductionPanel (playlist, controls) {
     panel.hidden = !value
     controls.pin('prod-panel', value)
     if (value) {
+      // another panel that would overlap this one closes
+      if (typeof opts.onOpen === 'function') opts.onOpen()
       render()
       if (focus === 'panel') panel.focus({ preventScroll: true })
       else if (focus) (playlist.getTracks().length ? closeBtn : addBtn).focus()
