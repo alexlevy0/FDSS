@@ -19,6 +19,10 @@
 // play/pause, seek bar and time act on that track; a mix (or LIVE) leaves
 // the mode. pin(key, on) keeps the bar on screen while something (the
 // production panel) is open.
+// onUserAction(fn): fn(type) after the listener drives the mixes from the
+// player: 'track' (a mix picked), 'play', 'pause', 'seek', or 'ended' (the
+// next mix chained). Not called for selectTrack(i), the programmatic switch
+// (listen-together.js follows a group with it).
 
 const reducedMotionQuery = typeof window.matchMedia === 'function'
   ? window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -56,6 +60,11 @@ export default function createAudioControls (audio, tracks, opts = {}) {
 
   let current = -1 // set by setTrack(0) below
 
+  const actionListeners = new Set()
+  function userAction (type) {
+    actionListeners.forEach((fn) => { try { fn(type) } catch (e) {} })
+  }
+
   // ---- track list ----
 
   tracks.forEach((track, i) => {
@@ -75,6 +84,7 @@ export default function createAudioControls (audio, tracks, opts = {}) {
       if (isProd()) production.leave()
       setTrack(i)
       audio.play()
+      userAction('track')
       // after a pointer click (detail > 0), do not leave focus on the pill:
       // Space would re-activate it (replay) instead of the global play/pause
       if (e.detail > 0) button.blur()
@@ -117,6 +127,7 @@ export default function createAudioControls (audio, tracks, opts = {}) {
     if (isProd()) return
     setTrack((current + 1) % tracks.length)
     audio.play()
+    userAction('ended')
   })
 
   // ---- time / progress ----
@@ -187,8 +198,12 @@ export default function createAudioControls (audio, tracks, opts = {}) {
   function seekTo (t) {
     const d = duration()
     if (!d) return
-    if (isProd()) production.seek(t)
-    else element.currentTime = Math.min(Math.max(0, t), Math.max(0, d - 0.05))
+    if (isProd()) {
+      production.seek(t)
+    } else {
+      element.currentTime = Math.min(Math.max(0, t), Math.max(0, d - 0.05))
+      userAction('seek')
+    }
     renderTime(true)
   }
 
@@ -265,8 +280,10 @@ export default function createAudioControls (audio, tracks, opts = {}) {
     const locked = audio.context && audio.context.state !== 'running'
     if (element.paused || locked) {
       audio.play()
+      userAction('play')
     } else {
       audio.pause()
+      userAction('pause')
     }
   }
 
@@ -579,7 +596,15 @@ export default function createAudioControls (audio, tracks, opts = {}) {
     isShown: () => visible,
     isIdle: () => idle,
     showMessage,
-    getCurrentTrack: () => current
+    getCurrentTrack: () => current,
+    // switch mixes without counting as a listener action (see onUserAction)
+    selectTrack (i) {
+      if (Number.isInteger(i) && i >= 0 && i < tracks.length) setTrack(i)
+    },
+    onUserAction (fn) {
+      actionListeners.add(fn)
+      return () => actionListeners.delete(fn)
+    }
   }
 }
 
